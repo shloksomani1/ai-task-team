@@ -6,9 +6,9 @@ A working, from-scratch neural model that helps coordinate a task: it selects a 
 
 1. Install [Ollama](https://ollama.com/download) if it is not already on your computer.
 2. Double-click **Start.bat**.
-3. The app opens in your browser. Type a task and click **Break down and execute task**.
+3. Relay opens in its own app window. Describe your task, review the coordinator choice, then click **Break down and start work**.
 
-On first start, it checks the configured local models and downloads any that are missing. If the usual app port is busy, it automatically chooses another free port. The coordinator is Qwen 2.5 0.5B (494 million parameters). The optional Llama 3.2 worker is larger and may take longer on a CPU-only computer. Node.js 20 or newer is needed; Codex's bundled Node is detected automatically when present. No `npm install` is required.
+On first start, it checks the configured local models and downloads any that are missing. If the usual app port is busy, it automatically chooses another free port; the app window hides that local address. The coordinator is Qwen 2.5 0.5B (494 million parameters). The optional Llama 3.2 worker is larger and may take longer on a CPU-only computer. Node.js 20 or newer is needed; Codex's bundled Node is detected automatically when present. No `npm install` is required.
 
 The included checkpoint is trained. You can start with the preconfigured Ollama models; add providers later by editing `models.json`. Planning happens in the coordinator; work items are sent to assigned workers and their outputs are combined. The page shows workflow progress while models work.
 

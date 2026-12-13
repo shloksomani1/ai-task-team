@@ -42,5 +42,14 @@ if ($port -ge 8800) { throw 'Ports 8787–8799 are busy. Close another copy of A
 $env:ROUTER_PORT = [string]$port
 $url = "http://127.0.0.1:$port"
 Write-Host 'Starting Relay. Your browser will open automatically. Press Ctrl+C to stop.'
-Start-Process $url
+$edgePaths = @(
+    (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
+    (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe')
+)
+$edgePath = $edgePaths | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+if ($edgePath) {
+    Start-Process -FilePath $edgePath -ArgumentList "--app=$url"
+} else {
+    throw 'Microsoft Edge is required to open Relay as a standalone app window. Install Edge and try again.'
+}
 & $routerNodePath (Join-Path $PSScriptRoot 'server.mjs')
