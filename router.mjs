@@ -83,9 +83,17 @@ export class ModelRouter {
     const coordinator = models.find(m => m.role === 'coordinator') ?? (!lead.demo && lead.model !== 'CHANGE_ME' ? lead : models[0]);
     event.workflow = { status: 'planning', plan: [], results: [] }; this.record(event);
     try {
-      const request = `Plan this task as 2 independent work items. Assign them to workers from this list. Return JSON only, no explanation: {"goal":"...","tasks":[{"id":"T1","title":"...","prompt":"specific instructions","worker":"id","dependsOn":[]},{"id":"T2","title":"...","prompt":"specific instructions","worker":"id","dependsOn":[]}]} Workers: ${JSON.stringify(models.map(m => ({ id:m.id,capabilities:m.capabilities })))} Task: ${event.task.prompt}`;
-      const response = await dispatch(coordinator, request, { fetchImpl:this.fetchImpl, maxTokens:400 });
-      const plan = JSON.parse(response.text.match(/\{[\s\S]*\}/)?.[0] ?? '');
+      const workerList = JSON.stringify(models.map(m => ({ id:m.id,capabilities:m.capabilities })));
+      const request = `Create a plan with exactly 2 useful work items for this task. Assign each to a worker id listed below. Output a JSON object with keys goal and tasks. Each task has id, title, prompt, worker, dependsOn (an array). Both tasks have no dependencies. Workers: ${workerList}. Task: ${event.task.prompt}`;
+      let response = await dispatch(coordinator, request, { fetchImpl:this.fetchImpl, maxTokens:700 });
+      let plan;
+      try { plan = JSON.parse(response.text.match(/\{[\s\S]*\}/)?.[0] ?? response.text); }
+      catch {
+        event.workflow.planError = `Planner returned invalid JSON: ${response.text.slice(0,400)}`; this.record(event);
+        response = await dispatch(coordinator, `Return ONLY valid JSON for this plan schema: {"goal":"...","tasks":[{"id":"T1","title":"...","prompt":"...","worker":"...","dependsOn":[]},{"id":"T2","title":"...","prompt":"...","worker":"...","dependsOn":[]}]}. Task: ${event.task.prompt}. Available workers: ${workerList}`, { fetchImpl:this.fetchImpl, maxTokens:700 });
+        try { plan = JSON.parse(response.text.match(/\{[\s\S]*\}/)?.[0] ?? response.text); }
+        catch { throw new Error(`Planner could not return valid JSON after retry: ${response.text.slice(0,300)}`); }
+      }
       if (!Array.isArray(plan.tasks) || plan.tasks.length < 1 || plan.tasks.length > 5) throw new Error('Coordinator returned an invalid plan');
       const known = new Set();
       for (const task of plan.tasks) {

@@ -18,7 +18,8 @@
       },
       "costPer1k": 0,
       "latencyMs": 5000,
-      "role": "coordinator"
+      "role": "coordinator",
+      "format": "json"
     },
     {
       "id": "llama-generalist",

@@ -7,7 +7,7 @@ export async function dispatch(model, prompt, { fetchImpl = fetch, maxTokens = 5
   let url, body;
   if (model.provider === 'ollama') {
     url = `${base}/api/generate`;
-    body = { model: model.model, prompt, stream: false, keep_alive: 0, options: { num_predict: maxTokens, num_ctx: 2048, temperature: 0, ...(model.providerOptions ?? {}) } };
+    body = { model: model.model, prompt, stream: false, keep_alive: 0, ...(model.format ? { format: model.format } : {}), options: { num_predict: maxTokens, num_ctx: 2048, temperature: 0, ...(model.providerOptions ?? {}) } };
   } else if (model.provider === 'openai-compatible') {
     const key = model.apiKeyEnv === null ? undefined : process.env[model.apiKeyEnv ?? 'OPENAI_API_KEY'];
     if (!key && model.apiKeyEnv !== null) throw new Error(`Set the ${model.apiKeyEnv ?? 'OPENAI_API_KEY'} environment variable`);

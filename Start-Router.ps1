@@ -36,6 +36,11 @@ if ($nodeCommand) {
         Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
 }
 if (-not $routerNodePath) { throw 'Node.js 20 or newer is required. Install it or start this project from Codex.' }
-Write-Host 'Starting AI Task Team at http://127.0.0.1:8787. Press Ctrl+C to stop.'
-Start-Process 'http://127.0.0.1:8787'
+$port = 8787
+while ($port -lt 8800 -and (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) { $port++ }
+if ($port -ge 8800) { throw 'Ports 8787–8799 are busy. Close another copy of AI Task Team and try again.' }
+$env:ROUTER_PORT = [string]$port
+$url = "http://127.0.0.1:$port"
+Write-Host "Starting AI Task Team at $url. Press Ctrl+C to stop."
+Start-Process $url
 & $routerNodePath (Join-Path $PSScriptRoot 'server.mjs')
