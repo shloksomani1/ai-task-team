@@ -21,7 +21,7 @@ export async function dispatch(model, prompt, { fetchImpl = fetch, maxTokens = 5
   const started = Date.now();
   const response = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(model.timeoutMs ?? 1_200_000) });
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 500);
+    const detail = typeof response.text === 'function' ? (await response.text()).slice(0, 500) : '';
     throw new Error(`Provider returned HTTP ${response.status}: ${detail}`);
   }
   const data = await response.json();

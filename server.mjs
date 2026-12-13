@@ -42,4 +42,4 @@ const server = createServer(async (request, response) => {
     return json(response, 200, router.feedback(data.id, data.rating));
   } catch (error) { json(response, 400, { error: error.message }); }
 });
-server.listen(port, '127.0.0.1', () => console.log(`Capability Router: ${origin}\n${router.model.parameterCount} parameters. Ctrl+C to stop.`));
+server.listen(port, '127.0.0.1', () => console.log(`Relay is ready in your browser. Close this window to stop.\n${router.model.parameterCount} router parameters.`));

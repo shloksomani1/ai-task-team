@@ -1,4 +1,4 @@
-# Capability Router
+# Relay — AI work, shared
 
 A working, from-scratch neural model that helps coordinate a task: it selects a coordinator, asks it to plan work items, dispatches those items to configured worker models, then asks the coordinator to combine their results. The coordinator/router policy has **1,224 parameters**, comfortably under 1 billion, and trains on this computer's CPU. Destination models are separate and can be larger.
 
