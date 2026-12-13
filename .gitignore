@@ -1,0 +1,5 @@
+data/
+*.tmp
+.env
+node_modules/
+*.zip

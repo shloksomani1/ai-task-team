@@ -1,0 +1,65 @@
+{
+  "featureVersion": 1,
+  "parameters": 1224,
+  "algorithm": "Contextual-bandit REINFORCE with EMA baseline and entropy exploration; Adam; global gradient clipping",
+  "seed": 42,
+  "batches": 1600,
+  "batchSize": 32,
+  "trainingDecisions": 51200,
+  "before": {
+    "cases": 2000,
+    "learnedMeanReward": 0.16811639977138906,
+    "uniformRandomMeanReward": 0.0444968898197429,
+    "oracleMeanReward": 0.3423387054003544,
+    "simulatorBestChoiceRate": 0.3925,
+    "meanRegret": 0.17422230562896532
+  },
+  "after": {
+    "cases": 2000,
+    "learnedMeanReward": 0.32904763556088484,
+    "uniformRandomMeanReward": 0.0444968898197429,
+    "oracleMeanReward": 0.3423387054003544,
+    "simulatorBestChoiceRate": 0.8375,
+    "meanRegret": 0.013291069839469571
+  },
+  "history": [
+    {
+      "batch": 1,
+      "meanSampledReward": -0.07689859478495702
+    },
+    {
+      "batch": 200,
+      "meanSampledReward": 0.2934982524343923
+    },
+    {
+      "batch": 400,
+      "meanSampledReward": 0.35094413611770936
+    },
+    {
+      "batch": 600,
+      "meanSampledReward": 0.35221168269249686
+    },
+    {
+      "batch": 800,
+      "meanSampledReward": 0.3303835217842755
+    },
+    {
+      "batch": 1000,
+      "meanSampledReward": 0.3067057413253628
+    },
+    {
+      "batch": 1200,
+      "meanSampledReward": 0.40918010419073775
+    },
+    {
+      "batch": 1400,
+      "meanSampledReward": 0.3559140904495863
+    },
+    {
+      "batch": 1600,
+      "meanSampledReward": 0.23533920586241372
+    }
+  ],
+  "limitation": "Trained on synthetic task and capability profiles. Scores do not measure actual LLM accuracy; feedback on real outputs is needed. Text features use editable keyword rules.",
+  "elapsedSeconds": 21.224
+}

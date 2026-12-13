@@ -1,0 +1,43 @@
+{
+  "note": "Connected local Ollama profiles. Capability ratings and latency estimates are editable starting estimates, not measured benchmarks.",
+  "models": [
+    {
+      "id": "coding-specialist",
+      "label": "Qwen2.5 0.5B coordinator",
+      "provider": "ollama",
+      "model": "qwen2.5:0.5b",
+      "baseUrl": "http://127.0.0.1:11434",
+      "demo": false,
+      "capabilities": {
+        "coding": 0.8,
+        "reasoning": 0.8,
+        "math": 0.8,
+        "writing": 0.72,
+        "knowledge": 0.8,
+        "translation": 0.8
+      },
+      "costPer1k": 0,
+      "latencyMs": 5000,
+      "role": "coordinator"
+    },
+    {
+      "id": "llama-generalist",
+      "label": "Llama 3.2 3B worker",
+      "provider": "ollama",
+      "model": "llama3.2:latest",
+      "baseUrl": "http://127.0.0.1:11434",
+      "demo": false,
+      "capabilities": {
+        "coding": 0.55,
+        "reasoning": 0.55,
+        "math": 0.55,
+        "writing": 0.65,
+        "knowledge": 0.65,
+        "translation": 0.55
+      },
+      "costPer1k": 0,
+      "latencyMs": 1000,
+      "role": "worker"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "capability-router-rl",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs", "train": "node train.mjs", "test": "node --test test/*.test.mjs" }
+}

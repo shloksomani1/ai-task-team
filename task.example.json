@@ -1,0 +1,6 @@
+{
+  "prompt": "Fix this Python function and explain the bug: def add(a, b): return a - b",
+  "requirements": { "coding": 1, "reasoning": 0.3 },
+  "preferences": { "quality": 1, "cost": 0.2, "speed": 0.2 },
+  "mode": "both"
+}
