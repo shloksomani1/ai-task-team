@@ -84,20 +84,44 @@ export class ModelRouter {
     event.workflow = { status: 'planning', plan: [], results: [] }; this.record(event);
     try {
       const workerList = JSON.stringify(models.map(m => ({ id:m.id,capabilities:m.capabilities })));
-      const request = `Create a plan with exactly 2 useful work items for this task. Assign each to a worker id listed below. Output a JSON object with keys goal and tasks. Each task has id, title, prompt, worker, dependsOn (an array). Both tasks have no dependencies. Workers: ${workerList}. Task: ${event.task.prompt}`;
-      let response = await dispatch(coordinator, request, { fetchImpl:this.fetchImpl, maxTokens:700 });
+      const request = `You are coordinating work, not writing a plan about planning. Break the user's actual request into exactly two DIFFERENT work items. T1 must produce the main requested deliverable. T2 must independently check/improve that deliverable by adding missing details or checking requirements. Give each a clearly different title and detailed instructions. Assign a suitable worker from the list. Return only JSON: {"goal":"the requested outcome","tasks":[{"id":"T1","title":"Main deliverable","prompt":"Detailed instructions to produce the actual deliverable","worker":"worker-id","dependsOn":[]},{"id":"T2","title":"Review and improve","prompt":"Detailed instructions to independently check requirements and add useful improvements","worker":"worker-id","dependsOn":[]}]}. Workers: ${workerList}. User request: ${event.task.prompt}`;
+      let response = await dispatch(coordinator, request, { fetchImpl:this.fetchImpl, maxTokens:700, format:'json' });
       let plan;
       try { plan = JSON.parse(response.text.match(/\{[\s\S]*\}/)?.[0] ?? response.text); }
       catch {
         event.workflow.planError = `Planner returned invalid JSON: ${response.text.slice(0,400)}`; this.record(event);
-        response = await dispatch(coordinator, `Return ONLY valid JSON for this plan schema: {"goal":"...","tasks":[{"id":"T1","title":"...","prompt":"...","worker":"...","dependsOn":[]},{"id":"T2","title":"...","prompt":"...","worker":"...","dependsOn":[]}]}. Task: ${event.task.prompt}. Available workers: ${workerList}`, { fetchImpl:this.fetchImpl, maxTokens:700 });
+        response = await dispatch(coordinator, `Return ONLY valid JSON for this plan schema: {"goal":"...","tasks":[{"id":"T1","title":"...","prompt":"...","worker":"...","dependsOn":[]},{"id":"T2","title":"...","prompt":"...","worker":"...","dependsOn":[]}]}. Task: ${event.task.prompt}. Available workers: ${workerList}`, { fetchImpl:this.fetchImpl, maxTokens:700, format:'json' });
         try { plan = JSON.parse(response.text.match(/\{[\s\S]*\}/)?.[0] ?? response.text); }
         catch { throw new Error(`Planner could not return valid JSON after retry: ${response.text.slice(0,300)}`); }
       }
-      if (!Array.isArray(plan.tasks) || plan.tasks.length < 1 || plan.tasks.length > 5) throw new Error('Coordinator returned an invalid plan');
+      if (!Array.isArray(plan.tasks) || plan.tasks.length < 1) throw new Error('Coordinator returned no work items');
+      // Small models can emit imperfect field names or invent worker IDs.
+      // Keep the AI's breakdown where usable, then normalize to safe, distinct,
+      // actionable tasks so a formatting slip cannot stop all execution.
+      const sourceTasks = plan.tasks.slice(0, 2);
+      while (sourceTasks.length < 2) sourceTasks.push({});
+      const taskIds = new Set();
+      plan.tasks = sourceTasks.map((source, index) => {
+        const task = source && typeof source === 'object' ? source : {};
+        let id = typeof task.id === 'string' && task.id.trim() && !taskIds.has(task.id) ? task.id : `T${index + 1}`;
+        while (taskIds.has(id)) id = `T${index + 1}-${taskIds.size}`;
+        taskIds.add(id);
+        let title = typeof task.title === 'string' && task.title.trim() ? task.title.trim() : (index === 0 ? 'Create the requested result' : 'Review and improve the result');
+        if (index === 1 && title.toLowerCase() === String(sourceTasks[0]?.title ?? '').trim().toLowerCase()) title = 'Review and improve the result';
+        const prompt = typeof task.prompt === 'string' && task.prompt.trim().length >= 20 ? task.prompt.trim() : (index === 0
+          ? `Complete the user's request and produce the requested deliverable: ${event.task.prompt}`
+          : `Independently review the requested deliverable for missing requirements and improve it: ${event.task.prompt}`);
+        const worker = models.some(model => model.id === task.worker) ? task.worker : null;
+        return { id, title, prompt, worker, suggestedWorker: task.worker ?? null, dependsOn: [] };
+      });
       const known = new Set();
       for (const task of plan.tasks) {
-        if (typeof task.id !== 'string' || known.has(task.id) || typeof task.prompt !== 'string' || !task.prompt.trim() || !models.some(m=>m.id===task.worker) || !Array.isArray(task.dependsOn) || task.dependsOn.some(dep=>!known.has(dep))) throw new Error('Plan contains an invalid worker or dependency');
+        if (typeof task.id !== 'string' || known.has(task.id) || typeof task.prompt !== 'string' || !task.prompt.trim() || !Array.isArray(task.dependsOn) || task.dependsOn.some(dep=>!known.has(dep))) throw new Error('Plan contains an invalid task or dependency');
+        if (!models.some(model => model.id === task.worker)) {
+          const taskContext = normalizeTask({ prompt:`${task.title} ${task.prompt}`, mode:event.task.mode, preferences:event.task.preferences });
+          const routing = this.model.forward(event.candidates.map(model => candidateFeatures(taskContext, model)));
+          task.worker = event.candidates[routing.probabilities.indexOf(Math.max(...routing.probabilities))].id;
+        }
         known.add(task.id);
       }
       event.workflow.goal=plan.goal; event.workflow.plan=plan.tasks; event.workflow.status='working'; this.record(event);
@@ -108,8 +132,8 @@ export class ModelRouter {
         event.workflow.results.push({taskId:task.id,title:task.title,worker:worker.label??worker.id,text:answer.text,latencyMs:answer.latencyMs}); this.record(event);
       }
       event.workflow.status='combining'; this.record(event);
-      const work=event.workflow.results.map(r=>`## ${r.title} (${r.worker})\n${r.text}`).join('\n\n');
-      const final=await dispatch(coordinator,`Combine these worker results into a concise complete response to the request. Request: ${event.task.prompt}\n\n${work}`,{fetchImpl:this.fetchImpl,maxTokens:700});
+      const work=event.workflow.results.map(r=>`## ${r.title}\n${r.text.slice(0,1200)}`).join('\n\n');
+      const final=await dispatch(coordinator,`Write one concise answer to the request using these completed work items. Remove repetition. Request: ${event.task.prompt}\n\n${work}`,{fetchImpl:this.fetchImpl,maxTokens:350});
       event.workflow.final=final.text; event.workflow.status='completed'; event.execution='completed'; this.record(event);
     } catch(error) { event.workflow.status='failed'; event.workflow.error=error.message; event.execution='failed'; this.record(event); }
     return this.publicEvent(event);

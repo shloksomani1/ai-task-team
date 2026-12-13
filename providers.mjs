@@ -1,5 +1,5 @@
 // Text-only dispatch. API secrets stay in environment variables on the server.
-export async function dispatch(model, prompt, { fetchImpl = fetch, maxTokens = 512 } = {}) {
+export async function dispatch(model, prompt, { fetchImpl = fetch, maxTokens = 512, format } = {}) {
   if (model.demo || model.model === 'CHANGE_ME') throw new Error('Configure this profile in models.json and set demo:false before running it');
   if (typeof prompt !== 'string' || !prompt.trim()) throw new Error('A nonempty prompt is required');
   const base = model.baseUrl.replace(/\/+$/, '');
@@ -7,7 +7,7 @@ export async function dispatch(model, prompt, { fetchImpl = fetch, maxTokens = 5
   let url, body;
   if (model.provider === 'ollama') {
     url = `${base}/api/generate`;
-    body = { model: model.model, prompt, stream: false, keep_alive: 0, ...(model.format ? { format: model.format } : {}), options: { num_predict: maxTokens, num_ctx: 2048, temperature: 0, ...(model.providerOptions ?? {}) } };
+    body = { model: model.model, prompt, stream: false, keep_alive: 0, ...(format ? { format } : {}), options: { num_predict: maxTokens, num_ctx: 2048, temperature: model.temperature ?? 0.1, repeat_penalty: model.repeatPenalty ?? 1.15, repeat_last_n: 96, ...(model.providerOptions ?? {}) } };
   } else if (model.provider === 'openai-compatible') {
     const key = model.apiKeyEnv === null ? undefined : process.env[model.apiKeyEnv ?? 'OPENAI_API_KEY'];
     if (!key && model.apiKeyEnv !== null) throw new Error(`Set the ${model.apiKeyEnv ?? 'OPENAI_API_KEY'} environment variable`);
